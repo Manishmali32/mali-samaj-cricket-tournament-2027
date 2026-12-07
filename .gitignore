@@ -1,0 +1,21 @@
+# secrets - never commit these
+.env
+.env.*
+!.env.example
+*.pem
+
+# backend
+backend/target/
+backend/uploads/
+*.log
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+
+# editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

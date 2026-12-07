@@ -1,0 +1,21 @@
+# Optional Render blueprint. You can also create the service by hand (see README).
+services:
+  - type: web
+    name: mali-samaj-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    plan: free
+    envVars:
+      - { key: DB_URL, sync: false }
+      - { key: DB_USERNAME, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - { key: JWT_SECRET, sync: false }
+      - { key: CORS_ALLOWED_ORIGINS, sync: false }
+      - { key: PUBLIC_BASE_URL, sync: false }
+      - { key: ADMIN_USERNAME, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
