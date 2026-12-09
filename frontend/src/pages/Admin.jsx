@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Search, X } from 'lucide-react';
 import { AdminApi, parseError } from '../api/client.js';
@@ -638,7 +637,6 @@ function PlayerDialog({ player: p, onClose, onUpdated }) {
           </p>
         )}
 
-        {/* PAYMENT RECEIPT SCREENSHOT */}
         <h3 className="dialog-sub">Payment receipt screenshot</h3>
 
         {p.paymentProofUrl ? (

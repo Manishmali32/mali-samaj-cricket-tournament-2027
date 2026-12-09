@@ -76,20 +76,28 @@ public class RegistrationService {
             StoredImage finalReceiptImage = receiptImage;
 
             return new TransactionTemplate(transactionManager)
-                    .execute(status -> persist(request, playerImage, finalReceiptImage));
+                    .execute(status -> persist(
+                            request,
+                            playerImage,
+                            finalReceiptImage
+                    ));
 
         } catch (DataIntegrityViolationException e) {
             imageService.delete(playerImage.publicId());
+
             if (receiptImage != null) {
                 imageService.delete(receiptImage.publicId());
             }
+
             throw duplicate();
 
         } catch (RuntimeException e) {
             imageService.delete(playerImage.publicId());
+
             if (receiptImage != null) {
                 imageService.delete(receiptImage.publicId());
             }
+
             throw e;
         }
     }
@@ -110,10 +118,12 @@ public class RegistrationService {
         player.setFullName(request.fullName().trim());
         player.setMobile(request.mobile());
         player.setDateOfBirth(request.dateOfBirth());
+
         player.setEmail(
                 request.email() == null || request.email().isBlank()
                         ? null : request.email().trim()
         );
+
         player.setAddress(request.address().trim());
         player.setCity(request.city().trim());
         player.setTshirtSize(request.tshirtSize());
@@ -126,6 +136,9 @@ public class RegistrationService {
         player = playerRepository.save(player);
 
         Payment payment = paymentService.newPendingPayment();
+
+        // Save payment receipt details.
+        payment.setPaymentProofUrl(receiptImage.url());
         payment.setPaymentProofPublicId(receiptImage.publicId());
         payment.setPaymentProofUploadedAt(Instant.now());
 
