@@ -1,11 +1,14 @@
+
 package com.malisamaj.tournament.controller;
 
 import com.malisamaj.tournament.dto.PageResponse;
 import com.malisamaj.tournament.dto.PlayerDtos.PlayerProfile;
 import com.malisamaj.tournament.dto.PlayerDtos.PublicPlayer;
+import com.malisamaj.tournament.dto.PlayerDtos.UpdateMyProfileRequest;
 import com.malisamaj.tournament.entity.PlayingRole;
 import com.malisamaj.tournament.security.AuthUser;
 import com.malisamaj.tournament.service.PlayerService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,25 +28,35 @@ public class PlayerController {
 
     private final PlayerService playerService;
 
-    /** Public: approved players, safe fields only. */
     @GetMapping
-    public PageResponse<PublicPlayer> list(@RequestParam(required = false) String search,
-                                           @RequestParam(required = false) PlayingRole role,
-                                           @RequestParam(defaultValue = "0") int page,
-                                           @RequestParam(defaultValue = "12") int size) {
+    public PageResponse<PublicPlayer> list(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) PlayingRole role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size) {
+
         return playerService.listPublic(search, role, page, size);
     }
 
-    /** The logged-in player's own profile. */
     @GetMapping("/me")
     public PlayerProfile me(@AuthenticationPrincipal AuthUser user) {
         return playerService.getMyProfile(user.id());
     }
 
-    /** The logged-in player changes their photograph (the only thing a player may edit). */
+    @PutMapping(value = "/me", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PlayerProfile updateMyProfile(
+            @AuthenticationPrincipal AuthUser user,
+            @RequestPart("data") @Valid UpdateMyProfileRequest request,
+            @RequestPart(value = "photo", required = false) MultipartFile photo) {
+
+        return playerService.updateMyProfile(user.id(), request, photo);
+    }
+
     @PutMapping(value = "/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public PlayerProfile changePhoto(@AuthenticationPrincipal AuthUser user,
-                                     @RequestPart("photo") MultipartFile photo) {
+    public PlayerProfile changePhoto(
+            @AuthenticationPrincipal AuthUser user,
+            @RequestPart("photo") MultipartFile photo) {
+
         return playerService.replaceMyPhoto(user.id(), photo);
     }
 
