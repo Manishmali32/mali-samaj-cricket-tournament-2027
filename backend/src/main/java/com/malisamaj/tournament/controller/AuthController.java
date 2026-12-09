@@ -1,3 +1,4 @@
+
 package com.malisamaj.tournament.controller;
 
 import com.malisamaj.tournament.dto.AuthDtos.AuthResponse;
@@ -27,26 +28,38 @@ public class AuthController {
     private final AuthService authService;
     private final RegistrationService registrationService;
 
-    /**
-     * Creates the player account AND the registration in one request.
-     * multipart/form-data with two parts: "data" (JSON, see RegisterRequest) and "photo" (the image file).
-     */
-    @PostMapping(value = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<AuthResponse> register(@Valid @RequestPart("data") RegisterRequest data,
-                                                 @RequestPart("photo") MultipartFile photo) {
-        User user = registrationService.registerNewPlayer(data, photo);
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.toResponse(user));
+    @PostMapping(
+            value = "/register",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestPart("data") RegisterRequest data,
+            @RequestPart("photo") MultipartFile photo,
+            @RequestPart("paymentReceipt") MultipartFile paymentReceipt
+    ) {
+
+        User user = registrationService.registerNewPlayer(
+                data,
+                photo,
+                paymentReceipt
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(authService.toResponse(user));
     }
 
-    /** Player login with mobile number + password. */
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse login(
+            @Valid @RequestBody LoginRequest request
+    ) {
         return authService.login(request, Role.PLAYER);
     }
 
-    /** Separate admin login. Player accounts cannot log in here. */
     @PostMapping("/admin/login")
-    public AuthResponse adminLogin(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse adminLogin(
+            @Valid @RequestBody LoginRequest request
+    ) {
         return authService.login(request, Role.ADMIN);
     }
 }

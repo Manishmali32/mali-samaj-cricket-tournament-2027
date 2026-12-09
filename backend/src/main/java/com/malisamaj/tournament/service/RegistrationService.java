@@ -1,7 +1,9 @@
+
 package com.malisamaj.tournament.service;
 
 import com.malisamaj.tournament.dto.AuthDtos.RegisterRequest;
 import com.malisamaj.tournament.dto.PlayerDtos.MyRegistration;
+import com.malisamaj.tournament.entity.Payment;
 import com.malisamaj.tournament.entity.Player;
 import com.malisamaj.tournament.entity.Registration;
 import com.malisamaj.tournament.entity.Role;
@@ -23,12 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.Map;
 
-/**
- * Creates a new player in one go: login account + player profile + registration + PENDING payment.
- * (This replaces the separate POST /api/registrations call: one request cannot leave half-created data.)
- */
 @Service
 @RequiredArgsConstructor
 public class RegistrationService {
@@ -45,32 +44,61 @@ public class RegistrationService {
     private final ImageService imageService;
     private final PlatformTransactionManager transactionManager;
 
-    public User registerNewPlayer(RegisterRequest request, MultipartFile photo) {
+    public User registerNewPlayer(
+            RegisterRequest request,
+            MultipartFile photo,
+            MultipartFile paymentReceipt
+    ) {
         settingsService.assertRegistrationOpen();
 
         if (!request.password().equals(request.confirmPassword())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Passwords do not match.",
-                    Map.of("confirmPassword", "Passwords do not match."));
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Passwords do not match.",
+                    Map.of("confirmPassword", "Passwords do not match.")
+            );
         }
-        if (userRepository.existsByUsername(request.mobile()) || playerRepository.existsByMobile(request.mobile())) {
+
+        if (userRepository.existsByUsername(request.mobile())
+                || playerRepository.existsByMobile(request.mobile())) {
             throw duplicate();
         }
 
-        // Upload first (this also validates the file). If saving to the database fails afterwards,
-        // the uploaded image is removed again so no orphan files are left behind.
-        StoredImage image = imageService.upload(photo);
+        StoredImage playerImage = imageService.upload(photo);
+        StoredImage receiptImage = null;
+
         try {
-            return new TransactionTemplate(transactionManager).execute(status -> persist(request, image));
+            receiptImage = imageService.uploadToFolder(
+                    paymentReceipt,
+                    "mali-samaj/payment-receipts"
+            );
+
+            StoredImage finalReceiptImage = receiptImage;
+
+            return new TransactionTemplate(transactionManager)
+                    .execute(status -> persist(request, playerImage, finalReceiptImage));
+
         } catch (DataIntegrityViolationException e) {
-            imageService.delete(image.publicId());
-            throw duplicate(); // two people submitting the same mobile at the same moment
+            imageService.delete(playerImage.publicId());
+            if (receiptImage != null) {
+                imageService.delete(receiptImage.publicId());
+            }
+            throw duplicate();
+
         } catch (RuntimeException e) {
-            imageService.delete(image.publicId());
+            imageService.delete(playerImage.publicId());
+            if (receiptImage != null) {
+                imageService.delete(receiptImage.publicId());
+            }
             throw e;
         }
     }
 
-    private User persist(RegisterRequest request, StoredImage image) {
+    private User persist(
+            RegisterRequest request,
+            StoredImage playerImage,
+            StoredImage receiptImage
+    ) {
         User user = new User();
         user.setUsername(request.mobile());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -82,33 +110,56 @@ public class RegistrationService {
         player.setFullName(request.fullName().trim());
         player.setMobile(request.mobile());
         player.setDateOfBirth(request.dateOfBirth());
-        player.setEmail(request.email() == null || request.email().isBlank() ? null : request.email().trim());
+        player.setEmail(
+                request.email() == null || request.email().isBlank()
+                        ? null : request.email().trim()
+        );
         player.setAddress(request.address().trim());
         player.setCity(request.city().trim());
         player.setTshirtSize(request.tshirtSize());
         player.setPlayingRole(request.playingRole());
         player.setBattingStyle(request.battingStyle());
         player.setBowlingStyle(request.bowlingStyle());
-        player.setPhotoUrl(image.url());
-        player.setPhotoPublicId(image.publicId());
+        player.setPhotoUrl(playerImage.url());
+        player.setPhotoPublicId(playerImage.publicId());
+
         player = playerRepository.save(player);
+
+        Payment payment = paymentService.newPendingPayment();
+        payment.setPaymentProofPublicId(receiptImage.publicId());
+        payment.setPaymentProofUploadedAt(Instant.now());
 
         Registration registration = new Registration();
         registration.setPlayer(player);
-        registration.setPayment(paymentService.newPendingPayment()); // status PENDING, saved by cascade
+        registration.setPayment(payment);
+
         registration = registrationRepository.save(registration);
-        registration.setRegistrationNumber(String.format("MS27-%04d", registration.getId()));
+
+        registration.setRegistrationNumber(
+                String.format("MS27-%04d", registration.getId())
+        );
+
         return user;
     }
 
     @Transactional(readOnly = true)
     public MyRegistration getMyRegistration(Long userId) {
-        Registration registration = registrationRepository.findByPlayerUserId(userId)
-                .orElseThrow(() -> ApiException.notFound("No registration found for this account."));
+        Registration registration =
+                registrationRepository.findByPlayerUserId(userId)
+                        .orElseThrow(() ->
+                                ApiException.notFound(
+                                        "No registration found for this account."
+                                )
+                        );
+
         return Mappers.toMyRegistration(registration);
     }
 
     private ApiException duplicate() {
-        return new ApiException(HttpStatus.CONFLICT, DUPLICATE_MESSAGE, Map.of("mobile", DUPLICATE_MESSAGE));
+        return new ApiException(
+                HttpStatus.CONFLICT,
+                DUPLICATE_MESSAGE,
+                Map.of("mobile", DUPLICATE_MESSAGE)
+        );
     }
 }

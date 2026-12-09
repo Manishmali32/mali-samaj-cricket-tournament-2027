@@ -83,10 +83,16 @@ export const AuthApi = {
   adminLogin: (username, password) =>
     api.post('/api/auth/admin/login', { username, password }).then((r) => r.data),
 
-  register: (data, photo) => {
+  register: (data, photo, paymentReceipt) => {
     const form = new FormData();
-    form.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+
+    form.append(
+      'data',
+      new Blob([JSON.stringify(data)], { type: 'application/json' })
+    );
+
     form.append('photo', photo);
+    form.append('paymentReceipt', paymentReceipt);
 
     return api.post('/api/auth/register', form).then((r) => r.data);
   },
@@ -130,7 +136,6 @@ export const AdminApi = {
   saveSettings: (body) =>
     api.put('/api/admin/settings', body).then((r) => r.data),
 
-  // Upload the tournament's single payment QR image
   uploadPaymentQr: (file) => {
     const form = new FormData();
     form.append('file', file);

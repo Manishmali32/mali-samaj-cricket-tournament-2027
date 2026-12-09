@@ -1,3 +1,4 @@
+
 package com.malisamaj.tournament.dto;
 
 import com.malisamaj.tournament.entity.AuctionEligibility;
@@ -34,17 +35,23 @@ public final class AdminDtos {
             BattingStyle battingStyle, BowlingStyle bowlingStyle, String photoUrl,
             RegistrationStatus registrationStatus, String rejectionReason,
             PaymentStatus paymentStatus, Integer paymentAmount, String paymentReference,
+            String paymentProofUrl,
             AuctionEligibility auctionEligibility, Instant registeredAt) {
     }
 
-    public record RejectRequest(@Size(max = 300, message = "Reason must be at most 300 characters") String reason) {
+    public record RejectRequest(
+            @Size(max = 300, message = "Reason must be at most 300 characters")
+            String reason) {
     }
 
     public record PaymentStatusRequest(
             @NotNull(message = "Payment status is required") PaymentStatus status,
-            @Size(max = 100, message = "Reference must be at most 100 characters") String reference) {
+            @Size(max = 100, message = "Reference must be at most 100 characters")
+            String reference) {
     }
 
-    public record EligibilityRequest(@NotNull(message = "Eligibility is required") AuctionEligibility eligibility) {
+    public record EligibilityRequest(
+            @NotNull(message = "Eligibility is required")
+            AuctionEligibility eligibility) {
     }
 }
