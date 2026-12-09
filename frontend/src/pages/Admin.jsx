@@ -638,6 +638,55 @@ function PlayerDialog({ player: p, onClose, onUpdated }) {
           </p>
         )}
 
+        {/* PAYMENT RECEIPT SCREENSHOT */}
+        <h3 className="dialog-sub">Payment receipt screenshot</h3>
+
+        {p.paymentProofUrl ? (
+          <div className="mb-3">
+            <p className="ms-muted small">
+              Receipt uploaded by {p.fullName}. Verify the payment in your UPI or bank account before approving.
+            </p>
+
+            <a
+              href={p.paymentProofUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open full payment receipt"
+            >
+              <img
+                src={p.paymentProofUrl}
+                alt={`Payment receipt uploaded by ${p.fullName}`}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  maxWidth: '520px',
+                  maxHeight: '420px',
+                  objectFit: 'contain',
+                  objectPosition: 'left center',
+                  borderRadius: '10px',
+                  border: '1px solid #555',
+                  padding: '6px',
+                  background: '#fff',
+                  cursor: 'zoom-in',
+                }}
+              />
+            </a>
+
+            <a
+              href={p.paymentProofUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="small d-inline-block mt-2"
+            >
+              Open full receipt in new tab
+            </a>
+          </div>
+        ) : (
+          <p className="text-warning small mb-3">
+            No payment receipt has been uploaded for this player.
+          </p>
+        )}
+
         <h3 className="dialog-sub">Registration decision</h3>
 
         <div className="d-flex flex-wrap gap-2 align-items-center">
