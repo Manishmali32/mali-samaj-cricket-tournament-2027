@@ -4,7 +4,11 @@ import axios from 'axios';
 const baseURL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
 const TOKEN_KEY = 'ms27_auth';
 
-export const api = axios.create({ baseURL, timeout: 30000 });
+// ---- axios instance ----
+export const api = axios.create({
+  baseURL,
+  timeout: 30000,
+});
 
 // ---- token storage ----
 export function loadAuth() {
@@ -18,18 +22,24 @@ export function loadAuth() {
 
 export function saveAuth(auth) {
   try {
-    if (auth) localStorage.setItem(TOKEN_KEY, JSON.stringify(auth));
-    else localStorage.removeItem(TOKEN_KEY);
+    if (auth) {
+      localStorage.setItem(TOKEN_KEY, JSON.stringify(auth));
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
   } catch {
     // Ignore localStorage errors
   }
 }
 
+// ---- authorization interceptor ----
 api.interceptors.request.use((config) => {
   const auth = loadAuth();
+
   if (auth?.token) {
     config.headers.Authorization = `Bearer ${auth.token}`;
   }
+
   return config;
 });
 
@@ -39,6 +49,7 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
+// ---- response interceptor ----
 api.interceptors.response.use(
   (r) => r,
   (error) => {
@@ -53,7 +64,7 @@ api.interceptors.response.use(
   }
 );
 
-/** Converts Axios errors into a safe message and field errors. */
+// ---- error handling ----
 export function parseError(error) {
   if (!error.response) {
     return {
@@ -74,8 +85,7 @@ export function parseError(error) {
   };
 }
 
-// ---- endpoints ----
-
+// ---- authentication APIs ----
 export const AuthApi = {
   login: (username, password) =>
     api.post('/api/auth/login', { username, password }).then((r) => r.data),
@@ -88,7 +98,9 @@ export const AuthApi = {
 
     form.append(
       'data',
-      new Blob([JSON.stringify(data)], { type: 'application/json' })
+      new Blob([JSON.stringify(data)], {
+        type: 'application/json',
+      })
     );
 
     form.append('photo', photo);
@@ -98,19 +110,40 @@ export const AuthApi = {
   },
 };
 
+// ---- player APIs ----
 export const PlayerApi = {
   myRegistration: () =>
     api.get('/api/registrations/me').then((r) => r.data),
 
   publicList: (params) =>
     api.get('/api/players', { params }).then((r) => r.data),
+
+  // Update logged-in player's personal details and optional photo
+  updateMyProfile: (data, photo) => {
+    const form = new FormData();
+
+    form.append(
+      'data',
+      new Blob([JSON.stringify(data)], {
+        type: 'application/json',
+      })
+    );
+
+    if (photo) {
+      form.append('photo', photo);
+    }
+
+    return api.put('/api/players/me', form).then((r) => r.data);
+  },
 };
 
+// ---- public APIs ----
 export const PublicApi = {
   settings: () =>
     api.get('/api/public/settings').then((r) => r.data),
 };
 
+// ---- admin APIs ----
 export const AdminApi = {
   dashboard: () =>
     api.get('/api/admin/dashboard').then((r) => r.data),
